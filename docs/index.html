@@ -8,7 +8,21 @@
   <title>Inventra — Inventory Demo</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="locked">
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">📦</div>
+      <span class="eyebrow">PUBLIC STATIC DEMO</span>
+      <h1>Welcome to Inventra</h1>
+      <p class="muted">Sign in with a demo account to explore the inventory workflow.</p>
+      <form id="loginForm">
+        <label>Employee ID<input id="loginId" autocomplete="username" maxlength="20" required></label>
+        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" maxlength="40" required></label>
+        <button class="primary-button" type="submit">Sign in</button>
+      </form>
+      <p class="security-note">Demo accounts only. Master Administrator credentials are never included in this public site.</p>
+    </div>
+  </section>
   <aside class="sidebar">
     <a class="brand" href="#dashboard" aria-label="Inventra home">
       <span class="brand-mark">📦</span>
@@ -18,11 +32,12 @@
     <nav aria-label="Main navigation">
       <button class="nav-link active" data-view="dashboard"><span>▦</span> Dashboard</button>
       <button class="nav-link" data-view="inventory"><span>▤</span> Inventory</button>
-      <button class="nav-link" data-view="movement"><span>↔</span> Simulate Movement</button>
+      <button class="nav-link" data-view="movement"><span>↔</span> Inventory Adjustment</button>
       <button class="nav-link" data-view="requests"><span>✓</span> Adjustment Requests</button>
     </nav>
     <div class="sidebar-footer">
       <button id="themeToggle" class="secondary-button">◐ Toggle theme</button>
+      <button id="signOut" class="secondary-button">Sign out</button>
       <button id="resetDemo" class="text-button">Reset demo data</button>
     </div>
   </aside>
@@ -35,8 +50,8 @@
         <h1 id="pageTitle">Inventory Dashboard</h1>
       </div>
       <div class="profile">
-        <span class="avatar">DU</span>
-        <span><strong>Demo User</strong><small>Read-only master data</small></span>
+        <span class="avatar" id="profileInitials">DU</span>
+        <span><strong id="profileName">Demo User</strong><small id="profileRole">Read-only master data</small></span>
       </div>
     </header>
 
@@ -77,7 +92,7 @@
     <section id="movement" class="view">
       <div class="split-layout">
         <article class="panel form-panel">
-          <span class="eyebrow">BROWSER SIMULATION</span><h2>Record TAKE or ADD</h2>
+          <span class="eyebrow">INVENTORY ACTION</span><h2>Record Inventory Action</h2>
           <p class="muted">No server is contacted. Stock changes are saved only to this browser.</p>
           <form id="movementForm">
             <label>Movement Type<select id="movementType"><option>TAKE</option><option>ADD</option></select></label>
@@ -86,11 +101,11 @@
             <div class="balance-preview"><span>Available stock</span><strong id="availableStock">0</strong></div>
             <label>Quantity<input id="movementQty" type="number" min="1" step="1" value="1" required></label>
             <label>Remarks<textarea id="movementRemarks" maxlength="180" placeholder="Purpose or reference" required></textarea></label>
-            <button class="primary-button" type="submit">Simulate movement</button>
+            <button class="primary-button" type="submit">Submit Action</button>
           </form>
         </article>
         <article class="panel">
-          <span class="eyebrow">SESSION HISTORY</span><h2>My Simulated Movements</h2>
+          <span class="eyebrow">SESSION HISTORY</span><h2>My Inventory Actions</h2>
           <div id="movementHistory" class="activity-list"></div>
         </article>
       </div>
@@ -112,6 +127,7 @@
         </article>
         <article class="panel">
           <span class="eyebrow">REQUEST STATUS</span><h2>Pending Approval</h2>
+          <p id="approvalExplanation" class="muted">Requests are routed to a Warehouse Administrator in the real application. This public demo stores them only in your browser.</p>
           <div id="requestList" class="activity-list"></div>
         </article>
       </div>
