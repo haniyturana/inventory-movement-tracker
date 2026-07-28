@@ -12,12 +12,27 @@ The always-online GitHub Pages demonstration is available at:
 
 <https://haniyturana.github.io/inventory-movement-tracker/>
 
-It runs entirely in the browser with dummy data and no login secrets. TAKE/ADD
+It runs entirely in the browser with dummy data. Select **Sign in as Demo User**
+to review the workflow without entering or publishing a password. TAKE/ADD
 movements and adjustment requests are simulations stored in browser
 `localStorage`; they never modify the Python application's SQLite database.
-The public site includes Demo User and limited Demo Administrator roles. Master
-Administrator credentials and password-management functions are intentionally
-excluded from the static build.
+
+The static site contains no production data, production credentials, or Master
+Administrator account. Because GitHub Pages executes client-side code in the
+visitor's browser, client-side demo access must never be treated as secure
+authentication.
+
+## Access model
+
+| Version | Access | Data and security |
+| --- | --- | --- |
+| Public GitHub Pages demo | One-click Demo User access | Dummy data only; browser-local simulation; no server or database connection |
+| Full Streamlit application | Employee ID and password | Role-based access, hashed passwords, SQLite transactions, audit history, and administrator approvals |
+
+The full application is not hosted by GitHub Pages. Run it from this repository
+using the instructions below and provide its password privately through the
+`INVENTORY_SEED_PASSWORD` environment variable. Do not publish that password in
+documentation, screenshots, GitHub files, or the portfolio site.
 
 ## Features
 
