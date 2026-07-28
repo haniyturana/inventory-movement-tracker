@@ -149,8 +149,18 @@ function openSession(account,id){
 }
 $("loginForm").addEventListener("submit",event=>{
   event.preventDefault();const id=$("loginId").value.trim().toUpperCase(),account=DEMO_ACCOUNTS[id];
-  if(!account||$("loginPassword").value!==account.password)return showToast("Invalid demo Employee ID or password.",true);
+  $("loginError").classList.remove("visible");
+  if(!account||$("loginPassword").value!==account.password){
+    $("loginError").textContent="Employee ID or password is incorrect. Use the Demo User button below.";
+    $("loginError").classList.add("visible");
+    return showToast("Invalid demo Employee ID or password.",true);
+  }
   openSession(account,id);
+});
+$("demoUserLogin").addEventListener("click",()=>{
+  $("loginId").value="USER001";$("loginPassword").value="DemoUser@123";
+  $("loginError").classList.remove("visible");
+  openSession(DEMO_ACCOUNTS.USER001,"USER001");
 });
 document.body.classList.add("locked");
 try {

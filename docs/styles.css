@@ -19,6 +19,9 @@ body.dark .login-screen { background: radial-gradient(circle at 50% 15%,#17334e 
 .login-card { width: min(420px,100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 25px 75px rgba(16,35,63,.17); padding: 30px; text-align: center; }
 .login-brand { width: 58px; height: 58px; display: grid; place-items: center; margin: 0 auto 16px; border-radius: 16px; background: var(--blue-2); font-size: 29px; }
 .login-card h1 { font-size: 28px; margin: 5px 0 8px; }.login-card form { display: grid; gap: 14px; margin-top: 22px; text-align: left; }.login-card label { display: grid; gap: 6px; font-weight: 700; font-size: 13px; }
+.login-error { display: none; margin: 0; padding: 10px 12px; border-radius: 9px; color: #9b1c1c; background: #fee2e2; font-size: 13px; font-weight: 700; }
+.login-error.visible { display: block; }
+body.dark .login-error { color: #fecaca; background: #541b1b; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 .sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; background: #0c2740; color: white; padding: 28px 20px; display: flex; flex-direction: column; z-index: 20; }
