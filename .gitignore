@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+inventory.db
+data/*.db
+.uv-cache/
+.streamlit/secrets.toml
+.env
+password.txt
