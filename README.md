@@ -15,6 +15,9 @@ The always-online GitHub Pages demonstration is available at:
 It runs entirely in the browser with dummy data and no login secrets. TAKE/ADD
 movements and adjustment requests are simulations stored in browser
 `localStorage`; they never modify the Python application's SQLite database.
+The public site includes Demo User and limited Demo Administrator roles. Master
+Administrator credentials and password-management functions are intentionally
+excluded from the static build.
 
 ## Features
 

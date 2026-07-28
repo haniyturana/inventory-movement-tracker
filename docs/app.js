@@ -1,4 +1,9 @@
 const STORAGE_KEY = "inventra-static-demo-v1";
+const SESSION_KEY = "inventra-demo-session";
+const DEMO_ACCOUNTS = {
+  "USER001": {password:"DemoUser@123", name:"Demo User", role:"user", initials:"DU"},
+  "ADMIN001": {password:"DemoAdmin@123", name:"Demo Administrator", role:"admin", initials:"DA"}
+};
 const LOCATIONS = ["WH-A", "WH-B", "PACKING", "RETURNS", "PRODUCTION"];
 const PRODUCTS = [
   ["SKU-0001","Safety Helmet","Safety",42.50,40],["SKU-0002","Nitrile Gloves","Safety",18.90,60],
@@ -29,6 +34,7 @@ function seededState() {
   return {inventory, movements, requests:[]};
 }
 let state;
+let session = null;
 try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || seededState(); } catch { state = seededState(); }
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 const money = n => new Intl.NumberFormat("en-MY",{style:"currency",currency:"MYR"}).format(n);
@@ -82,17 +88,35 @@ function updateAvailable() {
 }
 function renderMovementHistory() {
   const rows=state.movements.filter(x=>x.simulated);
-  $("movementHistory").innerHTML=rows.length?rows.map(x=>`<div class="activity"><span class="activity-icon">${x.type==="TAKE"?"−":"+"}</span><span><strong>${x.type} ${x.quantity} · ${x.sku}</strong><small>${esc(x.item)} · ${x.location}<br>${esc(x.remarks)}</small></span><small>${new Date(x.time).toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):`<div class="empty">No simulated movements yet.</div>`;
+  $("movementHistory").innerHTML=rows.length?rows.map(x=>`<div class="activity"><span class="activity-icon">${x.type==="TAKE"?"−":"+"}</span><span><strong>${x.type} ${x.quantity} · ${x.sku}</strong><small>${esc(x.item)} · ${x.location}<br>${esc(x.remarks)}</small></span><small>${new Date(x.time).toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):`<div class="empty">No inventory actions yet.</div>`;
 }
 function renderRequests() {
-  $("requestList").innerHTML=state.requests.length?state.requests.map(x=>`<div class="activity"><span class="activity-icon">⌛</span><span><strong>${x.direction} ${x.quantity} · ${x.sku}</strong><small>${x.location} · ${esc(x.reason)}</small></span><span class="pill low">PENDING</span></div>`).join(""):`<div class="empty">No adjustment requests yet.</div>`;
+  const rows=state.requests.filter(x=>x.status==="PENDING");
+  $("approvalExplanation").textContent=session?.role==="admin"
+    ?"As Demo Admin, you can approve or reject requests stored in this browser. No server database is changed."
+    :"In the real application, requests are received by a Warehouse Administrator. This public demo stores them only in your browser.";
+  $("requestList").innerHTML=rows.length?rows.map(x=>`<div class="activity"><span class="activity-icon">⌛</span><span><strong>${x.direction} ${x.quantity} · ${x.sku}</strong><small>${x.location} · ${esc(x.reason)}</small></span>${session?.role==="admin"?`<span class="activity-actions"><button class="mini-button approve" data-approve="${x.id}">Approve</button><button class="mini-button reject" data-reject="${x.id}">Reject</button></span>`:`<span class="pill low">PENDING</span>`}</div>`).join(""):`<div class="empty">No pending adjustment requests.</div>`;
+  document.querySelectorAll("[data-approve]").forEach(button=>button.addEventListener("click",()=>reviewRequest(button.dataset.approve,true)));
+  document.querySelectorAll("[data-reject]").forEach(button=>button.addEventListener("click",()=>reviewRequest(button.dataset.reject,false)));
+}
+function reviewRequest(id,approve){
+  if(session?.role!=="admin")return showToast("Demo Admin access required.",true);
+  const request=state.requests.find(x=>x.id===id&&x.status==="PENDING"); if(!request)return;
+  if(approve){
+    const row=state.inventory.find(x=>x.sku===request.sku&&x.location===request.location);
+    const next=row.quantity+(request.direction==="INCREASE"?request.quantity:-request.quantity);
+    if(next<0)return showToast("Cannot approve: insufficient stock.",true);
+    row.quantity=next; const product=PRODUCTS.find(x=>x[0]===request.sku);
+    state.movements.unshift({id:`ADJ-${Date.now().toString().slice(-8)}`,type:"ADJUSTMENT",sku:request.sku,item:product[1],quantity:request.quantity,location:request.location,time:new Date().toISOString(),simulated:true,remarks:`Approved demo request ${request.id}`});
+  }
+  request.status=approve?"APPROVED":"REJECTED";request.reviewedBy="Demo Administrator";save();renderAll();showToast(`Request ${request.status.toLowerCase()}.`);
 }
 function renderAll(){renderDashboard();renderInventory($("inventorySearch").value);renderMovementHistory();renderRequests();updateAvailable();}
 
 function go(view) {
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===view));
   document.querySelectorAll(".nav-link").forEach(x=>x.classList.toggle("active",x.dataset.view===view));
-  const titles={dashboard:"Inventory Dashboard",inventory:"Current Inventory",movement:"Simulate Movement",requests:"Adjustment Requests"};
+  const titles={dashboard:"Inventory Dashboard",inventory:"Current Inventory",movement:"Inventory Adjustment",requests:"Adjustment Requests"};
   $("pageTitle").textContent=titles[view]; document.querySelector(".sidebar").classList.remove("open"); history.replaceState(null,"",`#${view}`);
 }
 document.querySelectorAll("[data-view]").forEach(x=>x.addEventListener("click",()=>go(x.dataset.view)));
@@ -101,6 +125,7 @@ $("mobileMenu").addEventListener("click",()=>document.querySelector(".sidebar").
 $("themeToggle").addEventListener("click",()=>{document.body.classList.toggle("dark");localStorage.setItem("inventra-theme",document.body.classList.contains("dark")?"dark":"light");});
 if(localStorage.getItem("inventra-theme")==="dark")document.body.classList.add("dark");
 $("resetDemo").addEventListener("click",()=>{if(confirm("Reset all browser demo changes?")){state=seededState();save();renderAll();showToast("Demo data reset.");}});
+$("signOut").addEventListener("click",()=>{sessionStorage.removeItem(SESSION_KEY);location.reload();});
 $("inventorySearch").addEventListener("input",e=>renderInventory(e.target.value));
 $("movementSku").addEventListener("change",updateAvailable);$("movementLocation").addEventListener("change",updateAvailable);
 $("movementForm").addEventListener("submit",e=>{
@@ -108,10 +133,27 @@ $("movementForm").addEventListener("submit",e=>{
   const row=state.inventory.find(x=>x.sku===sku&&x.location===location); if(type==="TAKE"&&quantity>row.quantity)return showToast(`Insufficient stock. Available: ${row.quantity}`,true);
   row.quantity+=type==="TAKE"?-quantity:quantity; const p=PRODUCTS.find(x=>x[0]===sku);
   state.movements.unshift({id:`SIM-${Date.now().toString().slice(-8)}`,type,sku,item:p[1],quantity,location,time:new Date().toISOString(),simulated:true,remarks:$("movementRemarks").value.trim()});
-  save();e.target.reset();updateSelectors();renderAll();showToast(`${type} simulation recorded.`);
+  save();e.target.reset();updateSelectors();renderAll();showToast(`${type} inventory action recorded.`);
 });
 $("adjustmentForm").addEventListener("submit",e=>{
   e.preventDefault(); state.requests.unshift({id:`ADJ-${Date.now().toString().slice(-8)}`,sku:$("adjustmentSku").value,location:$("adjustmentLocation").value,direction:$("adjustmentDirection").value,quantity:Number($("adjustmentQty").value),reason:$("adjustmentReason").value.trim(),status:"PENDING"});
   save();e.target.reset();updateSelectors();renderAll();showToast("Adjustment submitted for admin approval.");
 });
 updateSelectors();renderAll();go(location.hash.slice(1)||"dashboard");
+function openSession(account,id){
+  session={employeeId:id,name:account.name,role:account.role,initials:account.initials};
+  sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));
+  $("profileName").textContent=account.name;$("profileInitials").textContent=account.initials;
+  $("profileRole").textContent=account.role==="admin"?"Demo approval access":"Read-only master data";
+  $("loginScreen").classList.add("hidden");document.body.classList.remove("locked");renderAll();
+}
+$("loginForm").addEventListener("submit",event=>{
+  event.preventDefault();const id=$("loginId").value.trim().toUpperCase(),account=DEMO_ACCOUNTS[id];
+  if(!account||$("loginPassword").value!==account.password)return showToast("Invalid demo Employee ID or password.",true);
+  openSession(account,id);
+});
+document.body.classList.add("locked");
+try {
+  const stored=JSON.parse(sessionStorage.getItem(SESSION_KEY));
+  if(stored&&DEMO_ACCOUNTS[stored.employeeId])openSession(DEMO_ACCOUNTS[stored.employeeId],stored.employeeId);
+} catch { sessionStorage.removeItem(SESSION_KEY); }
