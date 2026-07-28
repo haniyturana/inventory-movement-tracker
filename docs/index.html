@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f3d63">
+  <meta name="description" content="Static Inventory Movement Tracker demonstration">
+  <title>Inventra — Inventory Demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#dashboard" aria-label="Inventra home">
+      <span class="brand-mark">📦</span>
+      <span><strong>Inventra</strong><small>Inventory Movement Tracker</small></span>
+    </a>
+    <div class="demo-badge">PUBLIC DEMO · DUMMY DATA</div>
+    <nav aria-label="Main navigation">
+      <button class="nav-link active" data-view="dashboard"><span>▦</span> Dashboard</button>
+      <button class="nav-link" data-view="inventory"><span>▤</span> Inventory</button>
+      <button class="nav-link" data-view="movement"><span>↔</span> Simulate Movement</button>
+      <button class="nav-link" data-view="requests"><span>✓</span> Adjustment Requests</button>
+    </nav>
+    <div class="sidebar-footer">
+      <button id="themeToggle" class="secondary-button">◐ Toggle theme</button>
+      <button id="resetDemo" class="text-button">Reset demo data</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
+      <div>
+        <span class="eyebrow">WAREHOUSE OVERVIEW</span>
+        <h1 id="pageTitle">Inventory Dashboard</h1>
+      </div>
+      <div class="profile">
+        <span class="avatar">DU</span>
+        <span><strong>Demo User</strong><small>Read-only master data</small></span>
+      </div>
+    </header>
+
+    <section id="dashboard" class="view active">
+      <div class="notice"><strong>Interactive static demo.</strong> Changes stay in this browser only and do not affect a server.</div>
+      <div class="kpi-grid">
+        <article class="kpi accent"><span>Current Inventory Value</span><strong id="inventoryValue">RM 0.00</strong><small>Across all demo locations</small></article>
+        <article class="kpi"><span>Total Items</span><strong id="totalItems">0</strong><small>Active SKUs</small></article>
+        <article class="kpi warning"><span>Low Stock Items</span><strong id="lowStock">0</strong><small>At or below minimum</small></article>
+        <article class="kpi"><span>Today's Movements</span><strong id="todayMovements">0</strong><small>Browser session activity</small></article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="panel wide">
+          <div class="panel-heading"><div><span class="eyebrow">LAST 14 DAYS</span><h2>Daily Movement Trend</h2></div><span class="legend"><i></i> Quantity</span></div>
+          <div id="trendChart" class="trend-chart" aria-label="Daily movement trend chart"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><span class="eyebrow">LOCATION SPLIT</span><h2>Stock by Location</h2></div></div>
+          <div id="locationChart" class="bar-list"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><span class="eyebrow">HIGH ACTIVITY</span><h2>Most Moved SKUs</h2></div></div>
+          <div id="topSkuList" class="rank-list"></div>
+        </article>
+        <article class="panel wide">
+          <div class="panel-heading"><div><span class="eyebrow">LATEST ACTIVITY</span><h2>Recent Movements</h2></div><button class="text-button" data-go="movement">New simulation →</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Transaction</th><th>Type</th><th>SKU</th><th>Item</th><th>Qty</th><th>Location</th><th>Time</th></tr></thead><tbody id="recentTable"></tbody></table></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="inventory" class="view">
+      <div class="section-head"><div><span class="eyebrow">CURRENT BALANCES</span><h2>Inventory by SKU</h2></div><label class="search">⌕ <input id="inventorySearch" type="search" placeholder="Search SKU, item, category..."></label></div>
+      <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>SKU</th><th>Item</th><th>Category</th><th>Location</th><th>Quantity</th><th>Minimum</th><th>Unit Cost</th><th>Value</th><th>Status</th></tr></thead><tbody id="inventoryTable"></tbody></table></div></div>
+    </section>
+
+    <section id="movement" class="view">
+      <div class="split-layout">
+        <article class="panel form-panel">
+          <span class="eyebrow">BROWSER SIMULATION</span><h2>Record TAKE or ADD</h2>
+          <p class="muted">No server is contacted. Stock changes are saved only to this browser.</p>
+          <form id="movementForm">
+            <label>Movement Type<select id="movementType"><option>TAKE</option><option>ADD</option></select></label>
+            <label>SKU<select id="movementSku"></select></label>
+            <label>Location<select id="movementLocation"></select></label>
+            <div class="balance-preview"><span>Available stock</span><strong id="availableStock">0</strong></div>
+            <label>Quantity<input id="movementQty" type="number" min="1" step="1" value="1" required></label>
+            <label>Remarks<textarea id="movementRemarks" maxlength="180" placeholder="Purpose or reference" required></textarea></label>
+            <button class="primary-button" type="submit">Simulate movement</button>
+          </form>
+        </article>
+        <article class="panel">
+          <span class="eyebrow">SESSION HISTORY</span><h2>My Simulated Movements</h2>
+          <div id="movementHistory" class="activity-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="requests" class="view">
+      <div class="split-layout">
+        <article class="panel form-panel">
+          <span class="eyebrow">APPROVAL WORKFLOW</span><h2>Request Adjustment</h2>
+          <p class="muted">Submitting does not change stock. A real deployment requires administrator approval.</p>
+          <form id="adjustmentForm">
+            <label>SKU<select id="adjustmentSku"></select></label>
+            <label>Location<select id="adjustmentLocation"></select></label>
+            <label>Direction<select id="adjustmentDirection"><option>INCREASE</option><option>DECREASE</option></select></label>
+            <label>Quantity<input id="adjustmentQty" type="number" min="1" step="1" value="1" required></label>
+            <label>Reason<textarea id="adjustmentReason" maxlength="180" placeholder="Explain the stock discrepancy" required></textarea></label>
+            <button class="primary-button" type="submit">Submit request</button>
+          </form>
+        </article>
+        <article class="panel">
+          <span class="eyebrow">REQUEST STATUS</span><h2>Pending Approval</h2>
+          <div id="requestList" class="activity-list"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
