@@ -91,8 +91,8 @@ require_login()
 user = st.session_state["user"]
 
 with st.sidebar:
-    st.markdown("## 📦 Inventra")
-    st.caption("Inventory Movement Tracker")
+    st.markdown("## 📦 InvTracker")
+    st.caption("Inventory Movement & Approval System")
     st.divider()
     st.markdown(f"**{user.full_name}**")
     st.caption(f"{user.employee_id} · {user.role.title()} · {user.department}")

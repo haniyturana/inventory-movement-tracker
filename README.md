@@ -1,4 +1,4 @@
-# Inventra — Inventory Movement Tracker
+# InvTracker — Inventory Movement & Approval System
 
 A production-oriented, role-based inventory movement system built with Streamlit,
 SQLite, Pandas, Plotly, Passlib, and OpenPyXL.
