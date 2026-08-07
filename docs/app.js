@@ -29,6 +29,7 @@ function seededState() {
     const product = PRODUCTS[(i * 7 + 3) % PRODUCTS.length];
     return {id:`MOV-DEMO-${String(28-i).padStart(4,"0")}`, type:types[i%types.length], sku:product[0], item:product[1],
       quantity:2+((i*11)%22), location:LOCATIONS[(i*3)%LOCATIONS.length],
+      performedByUserId:"USER001", approvedByUserId:null,
       time:new Date(Date.now()-i*7.2e7).toISOString(), simulated:false};
   });
   return {inventory, movements, requests:[]};
@@ -37,6 +38,23 @@ let state;
 let session = null;
 try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || seededState(); } catch { state = seededState(); }
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function migrateAuditIdentifiers() {
+  let changed=false;
+  state.movements.forEach(movement=>{
+    if(!Object.hasOwn(movement,"performedByUserId")){
+      movement.performedByUserId="USER001"; changed=true;
+    }
+    if(!Object.hasOwn(movement,"approvedByUserId")){
+      movement.approvedByUserId=movement.type==="ADJUSTMENT"?"ADMIN001":null; changed=true;
+    }
+  });
+  state.requests.forEach(request=>{
+    if(!request.requestedByUserId){request.requestedByUserId="USER001";changed=true;}
+    if(request.reviewedBy&&!request.reviewedByUserId){request.reviewedByUserId="ADMIN001";changed=true;}
+  });
+  if(changed)save();
+}
+migrateAuditIdentifiers();
 const money = n => new Intl.NumberFormat("en-MY",{style:"currency",currency:"MYR"}).format(n);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
@@ -67,7 +85,7 @@ function renderDashboard() {
   $("topSkuList").innerHTML=Object.entries(moved).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([sku,qty],i)=>{
     const p=PRODUCTS.find(x=>x[0]===sku); return `<div class="rank-item"><span class="rank">${i+1}</span><span><strong>${sku}</strong><small>${esc(p?.[1]||"Item")}</small></span><strong>${qty}</strong></div>`;
   }).join("");
-  $("recentTable").innerHTML=state.movements.slice(0,8).map(x=>`<tr><td>${x.id}</td><td><span class="pill ${x.type==="TAKE"?"take":"add"}">${x.type}</span></td><td>${x.sku}</td><td>${esc(x.item)}</td><td>${x.quantity}</td><td>${x.location}</td><td>${new Date(x.time).toLocaleString("en-MY",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</td></tr>`).join("");
+  $("recentTable").innerHTML=state.movements.slice(0,8).map(x=>`<tr><td>${x.id}</td><td><span class="pill ${x.type==="TAKE"?"take":"add"}">${x.type}</span></td><td>${x.sku}</td><td>${esc(x.item)}</td><td>${x.quantity}</td><td>${x.location}</td><td><strong>${esc(x.performedByUserId)}</strong></td><td>${x.approvedByUserId?`<strong>${esc(x.approvedByUserId)}</strong>`:"&mdash;"}</td><td>${new Date(x.time).toLocaleString("en-MY",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</td></tr>`).join("");
 }
 function renderInventory(query="") {
   const q=query.toLowerCase().trim();
@@ -107,9 +125,9 @@ function reviewRequest(id,approve){
     const next=row.quantity+(request.direction==="INCREASE"?request.quantity:-request.quantity);
     if(next<0)return showToast("Cannot approve: insufficient stock.",true);
     row.quantity=next; const product=PRODUCTS.find(x=>x[0]===request.sku);
-    state.movements.unshift({id:`ADJ-${Date.now().toString().slice(-8)}`,type:"ADJUSTMENT",sku:request.sku,item:product[1],quantity:request.quantity,location:request.location,time:new Date().toISOString(),simulated:true,remarks:`Approved demo request ${request.id}`});
+    state.movements.unshift({id:`ADJ-${Date.now().toString().slice(-8)}`,type:"ADJUSTMENT",sku:request.sku,item:product[1],quantity:request.quantity,location:request.location,performedByUserId:request.requestedByUserId,approvedByUserId:session.employeeId,time:new Date().toISOString(),simulated:true,remarks:`Approved demo request ${request.id}`});
   }
-  request.status=approve?"APPROVED":"REJECTED";request.reviewedBy="Demo Administrator";save();renderAll();showToast(`Request ${request.status.toLowerCase()}.`);
+  request.status=approve?"APPROVED":"REJECTED";request.reviewedByUserId=session.employeeId;save();renderAll();showToast(`Request ${request.status.toLowerCase()}.`);
 }
 function renderAll(){renderDashboard();renderInventory($("inventorySearch").value);renderMovementHistory();renderRequests();updateAvailable();}
 
@@ -132,11 +150,11 @@ $("movementForm").addEventListener("submit",e=>{
   e.preventDefault(); const type=$("movementType").value,sku=$("movementSku").value,location=$("movementLocation").value,quantity=Number($("movementQty").value);
   const row=state.inventory.find(x=>x.sku===sku&&x.location===location); if(type==="TAKE"&&quantity>row.quantity)return showToast(`Insufficient stock. Available: ${row.quantity}`,true);
   row.quantity+=type==="TAKE"?-quantity:quantity; const p=PRODUCTS.find(x=>x[0]===sku);
-  state.movements.unshift({id:`SIM-${Date.now().toString().slice(-8)}`,type,sku,item:p[1],quantity,location,time:new Date().toISOString(),simulated:true,remarks:$("movementRemarks").value.trim()});
+  state.movements.unshift({id:`SIM-${Date.now().toString().slice(-8)}`,type,sku,item:p[1],quantity,location,performedByUserId:session.employeeId,approvedByUserId:null,time:new Date().toISOString(),simulated:true,remarks:$("movementRemarks").value.trim()});
   save();e.target.reset();updateSelectors();renderAll();showToast(`${type} inventory action recorded.`);
 });
 $("adjustmentForm").addEventListener("submit",e=>{
-  e.preventDefault(); state.requests.unshift({id:`ADJ-${Date.now().toString().slice(-8)}`,sku:$("adjustmentSku").value,location:$("adjustmentLocation").value,direction:$("adjustmentDirection").value,quantity:Number($("adjustmentQty").value),reason:$("adjustmentReason").value.trim(),status:"PENDING"});
+  e.preventDefault(); state.requests.unshift({id:`ADJ-${Date.now().toString().slice(-8)}`,sku:$("adjustmentSku").value,location:$("adjustmentLocation").value,direction:$("adjustmentDirection").value,quantity:Number($("adjustmentQty").value),reason:$("adjustmentReason").value.trim(),status:"PENDING",requestedByUserId:session.employeeId,reviewedByUserId:null});
   save();e.target.reset();updateSelectors();renderAll();showToast("Adjustment submitted for admin approval.");
 });
 updateSelectors();renderAll();go(location.hash.slice(1)||"dashboard");
